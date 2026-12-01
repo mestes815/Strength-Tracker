@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Strength">
+<title>Tues/Thurs Strength Tracker</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --card: #1a2332;
+    --accent: #3b82f6;
+    --success: #10b981;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #2d3a4f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 1rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  .subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .week-status {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    min-height: 80px;
+  }
+  .day-box {
+    flex: 1;
+    text-align: center;
+    padding: 1rem 0.5rem;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+  }
+  .day-box.done { border-color: var(--success); background: rgba(16,185,129,0.12); }
+  .day-box h3 { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; letter-spacing: 0.05em; }
+  .day-box .status { font-weight: 600; font-size: 1.05rem; }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 0.75rem;
+    min-height: 52px;
+    -webkit-appearance: none;
+  }
+  button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .progress-wrap { margin: 0.75rem 0 1rem; }
+  .progress-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
+  .progress-bar { height: 8px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--success); width: 0%; transition: width 0.25s ease; }
+  .exercises { margin-top: 0.75rem; min-height: 100px; }
+  .exercise {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    padding: 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(15,23,42,0.4);
+  }
+  .exercise.done {
+    background: rgba(16,185,129,0.1);
+    border-color: rgba(16,185,129,0.5);
+  }
+  .check {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.4rem;
+    color: transparent;
+    margin-top: 2px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .set-check {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .set-check.done {
+    background: var(--success);
+    border-color: var(--success);
+    color: white;
+  }
+  .ex-info { flex: 1; min-width: 0; }
+  .ex-name { font-weight: 600; font-size: 1rem; }
+  .last { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+  .inputs {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+  }
+  .inputs input {
+    flex: 1;
+  }
+  input[type="number"], select {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.75rem 0.65rem;
+    border-radius: 8px;
+    width: 100%;
+    font-size: 16px;
+    min-height: 48px;
+    -webkit-appearance: none;
+  }
+  .history-item { padding: 0.85rem 0; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+  .history-item:last-child { border-bottom: none; }
+  .ex-detail { margin-left: 0.5rem; font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+  .improved { color: var(--success); font-weight: 600; }
+  .streak { font-size: 1.6rem; font-weight: 700; color: var(--success); }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+  .summary { margin-top: 0.75rem; padding: 0.85rem; background: rgba(16,185,129,0.12); border-radius: 10px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <h1>Tues / Thurs Strength</h1>
+  <p class="subtitle">Two sessions. Dumbbells + pushups. Check them off as you go.</p>
+
+  <div class="card">
+    <div id="streakDisplay" class="streak">0 week streak</div>
+    <p class="muted" id="lastDone">No sessions logged yet</p>
+  </div>
+
+  <div class="card" id="dailyCard">
+    <h2 style="font-size:1.15rem; margin-bottom:0.5rem;">Daily Walk</h2>
+    <p class="muted" id="dailyDate"></p>
+    <div class="exercise" id="walkRow" style="margin-top:0.75rem;">
+      <div class="check" id="walkCheck" role="checkbox" aria-checked="false">✓</div>
+      <div class="ex-info">
+        <div class="ex-name">20-min walk</div>
+        <div class="last">Goal: 10,000 steps</div>
+        <div class="inputs" style="margin-top:0.6rem;">
+          <input type="number" id="stepsInput" placeholder="steps today" min="0" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+    <button id="saveDailyBtn">Save Daily</button>
+  </div>
+
+  <div class="card" id="logCard">
+    <h2 style="font-size:1.15rem; margin-bottom:0.5rem;">Today’s Session</h2>
+    <div class="progress-wrap">
+      <div class="progress-label" id="progressLabel">0 of 6 checked</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div style="margin-bottom:0.75rem;">
+      <label class="muted" style="display:block; margin-bottom:0.35rem;">Rounds</label>
+      <select id="rounds">
+        <option value="2">2 rounds</option>
+        <option value="3" selected>3 rounds</option>
+      </select>
+    </div>
+    <div class="exercises" id="exerciseList"></div>
+    <button id="saveBtn">Save Progress</button>
+    <button class="secondary" id="cancelBtn">Clear Form</button>
+    <div id="saveSummary" class="summary hidden"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Recent Sessions</h2>
+    <div id="history"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.15rem; margin-bottom:0.75rem;">Backup</h2>
+    <p class="muted" style="margin-bottom:0.75rem;">Download your data anytime. Import to restore on a new device or after a reset.</p>
+    <button id="exportBtn" class="secondary">Export Data</button>
+    <button id="importBtn" class="secondary">Import Data</button>
+    <input type="file" id="importFile" accept=".json" style="display:none;">
+  </div>
+
+  <p class="muted" style="text-align:center; margin-top:1.5rem;">Data stays on this device only. Miss a session? Just do the next one.</p>
+
+<script>
+const EXERCISES = [
+  { name: "Goblet / DB Squat", key: "squat" },
+  { name: "Pushups", key: "pushups" },
+  { name: "DB Romanian Deadlift", key: "rdl" },
+  { name: "DB Row (each arm)", key: "row" },
+  { name: "DB Overhead Press", key: "press" },
+  { name: "DB Curl (optional)", key: "curl" }
+];
+
+let sessions = [];
+let dailyLogs = [];
+try {
+  sessions = JSON.parse(localStorage.getItem("strengthSessions") || "[]");
+  if (!Array.isArray(sessions)) sessions = [];
+  dailyLogs = JSON.parse(localStorage.getItem("dailyLogs") || "[]");
+  if (!Array.isArray(dailyLogs)) dailyLogs = [];
+} catch (e) {
+  sessions = [];
+  dailyLogs = [];
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getWeekStart(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+  date.setDate(diff);
+  return date.toISOString().slice(0, 10);
+}
+
+function addDays(dateStr, days) {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function getLastFor(key) {
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    const ex = sessions[i].exercises && sessions[i].exercises[key];
+    if (ex && (ex.weight || ex.reps)) return ex;
+  }
+  return null;
+}
+
+function isStrengthDay() {
+  const day = new Date().getDay();
+  return day === 2 || day === 4; // Tue or Thu
+}
+
+function getTodayDaily() {
+  const today = todayStr();
+  return dailyLogs.find(function(d) { return d.date === today; }) || { date: today, walk: false, steps: "" };
+}
+
+function saveDaily() {
+  const today = todayStr();
+  const walk = document.getElementById("walkRow").classList.contains("done");
+  const steps = document.getElementById("stepsInput").value || "";
+  const existing = dailyLogs.findIndex(function(d) { return d.date === today; });
+  const entry = { date: today, walk: walk, steps: steps };
+  if (existing >= 0) dailyLogs[existing] = entry;
+  else dailyLogs.push(entry);
+  localStorage.setItem("dailyLogs", JSON.stringify(dailyLogs));
+}
+
+function renderDaily() {
+  const today = todayStr();
+  document.getElementById("dailyDate").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const data = getTodayDaily();
+  const row = document.getElementById("walkRow");
+  const check = document.getElementById("walkCheck");
+  const stepsInput = document.getElementById("stepsInput");
+  if (data.walk) row.classList.add("done");
+  else row.classList.remove("done");
+  check.setAttribute("aria-checked", data.walk ? "true" : "false");
+  stepsInput.value = data.steps || "";
+}
+function isImproved(current, previous) {
+  if (!previous || !current) return false;
+  const cw = parseFloat(current.weight) || 0;
+  const pw = parseFloat(previous.weight) || 0;
+  const cr = parseInt(current.reps, 10) || 0;
+  const pr = parseInt(previous.reps, 10) || 0;
+  if (cw > pw) return true;
+  if (cw === pw && cr > pr) return true;
+  return false;
+}
+
+function updateProgress() {
+  const total = EXERCISES.length;
+  const done = document.querySelectorAll(".exercise.done").length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const fill = document.getElementById("progressFill");
+  const label = document.getElementById("progressLabel");
+  if (fill) fill.style.width = pct + "%";
+  if (label) label.textContent = done + " of " + total + " checked";
+}
+
+function buildWeekStatus() {
+  const weekStart = getWeekStart(new Date());
+  const thisWeek = sessions.filter(function(s) { return s.date >= weekStart; });
+  const count = thisWeek.length;
+
+  const ws = document.getElementById("weekStatus");
+  if (!ws) return;
+  ws.innerHTML = "";
+
+  const div = document.createElement("div");
+  div.className = "day-box" + (count > 0 ? " done" : "");
+  div.style.flex = "1";
+  div.innerHTML = "<h3>THIS WEEK</h3><div class=\"status\">" + count + " session" + (count === 1 ? "" : "s") + "</div>";
+  ws.appendChild(div);
+}
+
+function buildForm() {
+  const list = document.getElementById("exerciseList");
+  if (!list) return;
+  list.innerHTML = "";
+
+  const rounds = parseInt(document.getElementById("rounds").value, 10) || 3;
+  const note = document.createElement("p");
+  note.className = "muted";
+  note.style.marginBottom = "0.75rem";
+  note.textContent = "Tap the set boxes as you finish each round. Enter the weight and reps you used.";
+  list.appendChild(note);
+
+  document.getElementById("saveBtn").disabled = false;
+  document.getElementById("saveBtn").style.opacity = "1";
+
+  EXERCISES.forEach(function(ex) {
+    const last = getLastFor(ex.key);
+    const lastText = last ? ((last.weight || "–") + " lb × " + (last.reps || "–")) : "—";
+
+    const row = document.createElement("div");
+    row.className = "exercise";
+    row.setAttribute("data-key", ex.key);
+
+    const check = document.createElement("div");
+    check.className = "check";
+    check.setAttribute("role", "checkbox");
+    check.setAttribute("aria-checked", "false");
+    check.textContent = "✓";
+
+    const info = document.createElement("div");
+    info.className = "ex-info";
+
+    const name = document.createElement("div");
+    name.className = "ex-name";
+    name.textContent = ex.name + "  ·  8–12 reps";
+
+    const lastEl = document.createElement("div");
+    lastEl.className = "last";
+    lastEl.textContent = "Last: " + lastText;
+
+    const sets = document.createElement("div");
+    sets.className = "sets";
+    sets.style.display = "flex";
+    sets.style.gap = "0.4rem";
+    sets.style.marginTop = "0.5rem";
+    sets.style.flexWrap = "wrap";
+
+    for (let s = 1; s <= rounds; s++) {
+      const setBox = document.createElement("div");
+      setBox.className = "set-check";
+      setBox.textContent = s;
+      setBox.setAttribute("data-set", s);
+      setBox.addEventListener("click", function() {
+        setBox.classList.toggle("done");
+        const allDone = row.querySelectorAll(".set-check.done").length === rounds;
+        if (allDone) {
+          row.classList.add("done");
+          check.setAttribute("aria-checked", "true");
+        } else {
+          row.classList.remove("done");
+          check.setAttribute("aria-checked", "false");
+        }
+        updateProgress();
+      });
+      sets.appendChild(setBox);
+    }
+
+    const inputs = document.createElement("div");
+    inputs.className = "inputs";
+
+    const wInput = document.createElement("input");
+    wInput.type = "number";
+    wInput.id = "w_" + ex.key;
+    wInput.placeholder = "lb";
+    wInput.min = "0";
+    wInput.step = "5";
+    wInput.inputMode = "decimal";
+
+    const rInput = document.createElement("input");
+    rInput.type = "number";
+    rInput.id = "r_" + ex.key;
+    rInput.placeholder = "reps done";
+    rInput.min = "0";
+    rInput.inputMode = "numeric";
+
+    // Pre-fill with today's saved progress if it exists
+    const todaySession = sessions.find(function(s) { return s.date === todayStr(); });
+    if (todaySession && todaySession.exercises && todaySession.exercises[ex.key]) {
+      const saved = todaySession.exercises[ex.key];
+      if (saved.weight) wInput.value = saved.weight;
+      if (saved.reps) rInput.value = saved.reps;
+    }
+
+    inputs.appendChild(wInput);
+    inputs.appendChild(rInput);
+    info.appendChild(name);
+    info.appendChild(lastEl);
+    info.appendChild(sets);
+    info.appendChild(inputs);
+    row.appendChild(check);
+    row.appendChild(info);
+    list.appendChild(row);
+
+    check.addEventListener("click", function() {
+      const allDone = row.querySelectorAll(".set-check.done").length === rounds;
+      if (!allDone) {
+        row.querySelectorAll(".set-check").forEach(function(sb) { sb.classList.add("done"); });
+        row.classList.add("done");
+        check.setAttribute("aria-checked", "true");
+      } else {
+        row.querySelectorAll(".set-check").forEach(function(sb) { sb.classList.remove("done"); });
+        row.classList.remove("done");
+        check.setAttribute("aria-checked", "false");
+      }
+      updateProgress();
+    });
+  });
+}
+
+function buildHistory() {
+  const container = document.getElementById("history");
+  if (!container) return;
+  const recent = sessions.slice().reverse().slice(0, 10);
+  if (!recent.length) {
+    container.innerHTML = '<p class="muted">Nothing logged yet. Start today.</p>';
+    return;
+  }
+  container.innerHTML = "";
+  recent.forEach(function(s) {
+    const item = document.createElement("div");
+    item.className = "history-item";
+    let html = "<strong>" + s.date + "</strong> — " + (s.dayName || "") + (s.rounds ? " · " + s.rounds + " rounds" : "");
+    EXERCISES.forEach(function(ex) {
+      const data = s.exercises && s.exercises[ex.key];
+      if (data && (data.weight || data.reps)) {
+        const prev = getLastForBefore(ex.key, s.date);
+        const improved = isImproved(data, prev);
+        html += '<div class="ex-detail">' + ex.name + ": " + (data.weight || "–") + " lb × " + (data.reps || "–") + (improved ? ' <span class="improved">↑</span>' : "") + "</div>";
+      }
+    });
+    item.innerHTML = html;
+    container.appendChild(item);
+  });
+}
+
+function getLastForBefore(key, beforeDate) {
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    if (sessions[i].date >= beforeDate) continue;
+    const ex = sessions[i].exercises && sessions[i].exercises[key];
+    if (ex && (ex.weight || ex.reps)) return ex;
+  }
+  return null;
+}
+
+function render() {
+  try {
+    let streak = 0;
+    let check = new Date();
+    for (let i = 0; i < 52; i++) {
+      const ws = getWeekStart(new Date(check));
+      const has = sessions.some(function(s) { return s.date >= ws && s.date < addDays(ws, 7); });
+      if (!has) break;
+      streak++;
+      check.setDate(check.getDate() - 7);
+    }
+    document.getElementById("streakDisplay").textContent = streak + " week streak";
+
+    const last = sessions[sessions.length - 1];
+    document.getElementById("lastDone").textContent = last
+      ? "Last session: " + last.date + (last.rounds ? " (" + last.rounds + " rounds)" : "")
+      : "No sessions logged yet";
+
+    buildHistory();
+    buildForm();
+    updateProgress();
+    renderDaily();
+  } catch (e) {
+    console.error(e);
+    const list = document.getElementById("exerciseList");
+    if (list && !list.children.length) {
+      list.innerHTML = '<p class="muted">Could not load exercises. Try refreshing.</p>';
+    }
+  }
+}
+
+document.getElementById("rounds").addEventListener("change", function() {
+  buildForm();
+  updateProgress();
+});
+
+document.getElementById("saveBtn").onclick = function() {
+  const today = todayStr();
+  const data = {
+    date: today,
+    dayName: new Date().toLocaleDateString("en-US", { weekday: "long" }),
+    rounds: document.getElementById("rounds").value,
+    exercises: {}
+  };
+  const improvements = [];
+  EXERCISES.forEach(function(ex) {
+    const wEl = document.getElementById("w_" + ex.key);
+    const rEl = document.getElementById("r_" + ex.key);
+    const w = wEl ? wEl.value : "";
+    const r = rEl ? rEl.value : "";
+    if (w || r) {
+      data.exercises[ex.key] = { weight: w || "", reps: r || "" };
+      const prev = getLastFor(ex.key);
+      if (isImproved(data.exercises[ex.key], prev)) improvements.push(ex.name);
+    }
+  });
+
+  const existingIndex = sessions.findIndex(function(s) { return s.date === today; });
+  if (existingIndex >= 0) {
+    sessions[existingIndex] = data;
+  } else {
+    sessions.push(data);
+  }
+  localStorage.setItem("strengthSessions", JSON.stringify(sessions));
+
+  const summary = document.getElementById("saveSummary");
+  summary.textContent = "Progress saved.";
+  summary.classList.remove("hidden");
+  setTimeout(function() { summary.classList.add("hidden"); }, 3000);
+
+  render();
+};
+
+document.getElementById("cancelBtn").onclick = function() {
+  EXERCISES.forEach(function(ex) {
+    const wEl = document.getElementById("w_" + ex.key);
+    const rEl = document.getElementById("r_" + ex.key);
+    if (wEl) wEl.value = "";
+    if (rEl) rEl.value = "";
+  });
+  document.querySelectorAll(".exercise.done").forEach(function(el) { el.classList.remove("done"); });
+  updateProgress();
+  document.getElementById("saveSummary").classList.add("hidden");
+};
+
+document.getElementById("exportBtn").onclick = function() {
+  const backup = { sessions: sessions, dailyLogs: dailyLogs };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "strength-tracker-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById("importBtn").onclick = function() {
+  document.getElementById("importFile").click();
+};
+
+document.getElementById("importFile").onchange = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function() {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (imported.sessions && Array.isArray(imported.sessions)) {
+        if (!confirm("Replace all current data with the imported backup?")) return;
+        sessions = imported.sessions;
+        dailyLogs = imported.dailyLogs || [];
+        localStorage.setItem("strengthSessions", JSON.stringify(sessions));
+        localStorage.setItem("dailyLogs", JSON.stringify(dailyLogs));
+        render();
+        alert("Data imported.");
+      } else if (Array.isArray(imported)) {
+        if (!confirm("Replace sessions with the imported backup?")) return;
+        sessions = imported;
+        localStorage.setItem("strengthSessions", JSON.stringify(sessions));
+        render();
+        alert("Sessions imported.");
+      } else {
+        throw new Error("Invalid format");
+      }
+    } catch (err) {
+      alert("Could not import that file.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+};
+
+document.getElementById("walkCheck").addEventListener("click", function() {
+  const row = document.getElementById("walkRow");
+  row.classList.toggle("done");
+  this.setAttribute("aria-checked", row.classList.contains("done") ? "true" : "false");
+});
+
+document.getElementById("saveDailyBtn").onclick = function() {
+  saveDaily();
+  alert("Daily walk saved.");
+};
+
+render();
+</script>
+</body>
+</html>
